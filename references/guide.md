@@ -114,8 +114,9 @@ them through the host's network controls when supported; otherwise fall back to 
 **B. Tides** — the script derives high and low water from Open-Meteo's
 modelled sea level. Good enough to place a surf window, not to time a
 tide-critical session. Checked against official tables, the model times run
-**early**: about 15–20 min in the Canaries, about 30–45 min in the inner Bay
-of Biscay (SW France). Ranges were within about 0.15 m. So present model times
+**early**: about 15–20 min in the Canaries, about 30–40 min on the Portuguese
+west coast and 30–45 min in the inner Bay of Biscay (SW France). Ranges were
+within about 0.15 m. So present model times
 as "around", lean a window later rather than earlier, and never quote them to
 the minute. Cross-check with a web search ("tide times [place] [date]") and
 prefer the published time whenever the call hinges on the tide (big-range

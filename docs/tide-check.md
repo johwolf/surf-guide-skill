@@ -6,7 +6,7 @@ harmonic predictions for spots on coasts with a large tidal range.
 
 - Model run fetched: 2026-12-12 22:51 CET (`--json --compact --hours 0 23`)
 - Days compared: 2026-12-13 and 2026-12-14
-- All times are local (France CET = UTC+1, Canaries WET = UTC+0)
+- All times are local (France CET = UTC+1, Portugal and Canaries WET = UTC+0)
 - Δ = model minus official; negative means the model is early
 
 ## Hossegor (Bay of Biscay)
@@ -70,27 +70,60 @@ Source: [AEMET beach forecast, Corralejo](https://www.aemet.es/en/eltiempo/predi
 
 ## Ericeira (Portugal)
 
-Pending. The Instituto Hidrográfico publishes its predictions only as the
-annual *Tabela de Marés* (PDF); there is no free daily lookup online, and the
-UKHO EasyTide service does not cover Portugal. Reference ports would be
-Peniche or Cascais.
+Official: Instituto Hidrográfico (Portuguese Navy), *Tabela de Marés 2026,
+Volume I*, standard ports Peniche (39.35 N, about 40 km north) and Cascais
+(38.69 N, about 32 km south). Times in UTC (= local time in winter), heights
+above chart datum, published to 0.1 m. Model points are 2 to 5 km offshore of
+each port; the Ericeira point is 38.97, -9.43.
 
-Model values for reference (local time = UTC):
+| Date | Event | IH Peniche | Model | Δ | IH Cascais | Model | Δ |
+|---|---|---|---|---|---|---|---|
+| 13 Dec | HW | 04:52 | 04:20 | -32 min | 04:41 | 04:10 | -31 min |
+| 13 Dec | LW | 11:09 | 10:37 | -32 min | 10:57 | 10:24 | -33 min |
+| 13 Dec | HW | 17:16 | 16:40 | -36 min | 17:05 | 16:32 | -33 min |
+| 13 Dec | LW | 23:11 | 22:38 | -33 min | 22:58 | 22:27 | -31 min |
+| 14 Dec | HW | 05:31 | 05:00 | -31 min | 05:20 | 04:50 | -30 min |
+| 14 Dec | LW | 11:50 | 11:16 | -34 min | 11:38 | 11:06 | -32 min |
+| 14 Dec | HW | 17:59 | 17:21 | -38 min | 17:48 | 17:13 | -35 min |
 
-| Date | Model, Ericeira (38.97, -9.43) |
-|---|---|
-| 13 Dec | HW 04:15, LW 10:27, HW 16:35, LW 22:27 |
-| 14 Dec | HW 04:53, LW 11:07, HW 17:12 |
+Ranges:
+
+| Date | Leg | IH Peniche | Model | IH Cascais | Model |
+|---|---|---|---|---|---|
+| 13 Dec | HW → LW (morning) | 2.1 m | 2.05 m | 2.0 m | 1.98 m |
+| 13 Dec | LW → HW | 1.7 m | 1.74 m | 1.7 m | 1.68 m |
+| 13 Dec | HW → LW (evening) | 1.6 m | 1.68 m | 1.6 m | 1.63 m |
+| 14 Dec | HW → LW (morning) | 2.0 m | 1.89 m | 1.8 m | 1.82 m |
+| 14 Dec | LW → HW | 1.7 m | 1.58 m | 1.5 m | 1.52 m |
+
+Ericeira itself, with official times interpolated between the two ports by
+latitude (Peniche runs about 11 min after Cascais):
+
+| Date | Event | IH, interpolated | Model, Ericeira | Δ |
+|---|---|---|---|---|
+| 13 Dec | HW | 04:46 | 04:15 | -31 min |
+| 13 Dec | LW | 11:02 | 10:27 | -35 min |
+| 13 Dec | HW | 17:10 | 16:35 | -35 min |
+| 13 Dec | LW | 23:03 | 22:27 | -36 min |
+
+**Result:** the model is early by 30 to 38 min (mean about -33 min), with
+very little scatter. Ranges match within the table's 0.1 m resolution.
+
+Source: Instituto Hidrográfico, Tabela de Marés 2026, Volume I, pp. 2-46
+(Peniche) and 2-52 (Cascais),
+[loja.hidrografico.pt](https://loja.hidrografico.pt/ln/web/wp-content/uploads/2023/11/TabelaMare_I_2026_signed.pdf)
 
 ## Conclusion
 
-- Model tides run **early**, and the error depends on the coast: about
-  17 min in the Canaries and about 40 min in the inner Bay of Biscay, where
-  the shelf is wide and the tide is amplified.
-- In Biscay this is close to the 45-minute threshold and is a systematic
-  bias, not noise. The previous "± roughly half an hour" was too optimistic
+- Model tides run **early** at all three sites, and the error depends on the
+  coast: about 17 min in the Canaries, about 33 min on the Portuguese west
+  coast and about 37 min in the inner Bay of Biscay (up to 44 min at high
+  water).
+- The scatter within a site is small (a few minutes), so this is a
+  systematic bias, not noise. In Biscay it is close to the 45-minute
+  threshold. The previous "± roughly half an hour" was too optimistic
   there and suggested scatter around the right time.
-- The range is good to about 0.15 m, which is fine for judging "big vs small
+- The range is good to about 0.15 m (Biscay) and 0.1 m (Portugal), which is fine for judging "big vs small
   tide" and for placing a surf window, not for a tide-critical reef call.
 - No code correction was made. A per-region offset would need more stations
-  and seasons to be trustworthy; this check is two days at two sites.
+  and seasons to be trustworthy; this check is two days at three sites.
