@@ -1,0 +1,211 @@
+// Surf Guide MCP server: one read-only tool, `get_surf_forecast`, that returns
+// the same analysis as `forecast.py --json --compact`. Stateless Streamable
+// HTTP on Cloudflare Workers, no auth (Open-Meteo needs no key).
+//
+// The server only delivers deterministic data. Rating spots for a surfer's
+// level, warnings and tone stay in the skill / the model.
+
+import { McpServer, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import * as z from "zod";
+import { MARINE_VARS, MAX_DAYS, WEATHER_VARS, report, type ApiResponse, type Spot } from "./analysis";
+
+export interface Env {
+  RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+}
+
+const VERSION = "1.0.0";
+const MAX_SPOTS = 6;
+const MARINE = "https://marine-api.open-meteo.com/v1/marine";
+const WEATHER = "https://api.open-meteo.com/v1/forecast";
+const CACHE_ORIGIN = "https://cache.surf-guide.internal/v1";
+const CACHE_TTL_S = 3600;
+
+const INSTRUCTIONS =
+  "Surf forecast data from Open-Meteo for surf spots: wave height and its " +
+  "components, wind with offshore/onshore class (needs the beach facing), " +
+  "contiguous best wind windows, estimated high/low water. Pass up to 6 spots " +
+  "in one call. This server returns data only; judging spots for the surfer's " +
+  "level, hazards and the final recommendation are the model's job. Model " +
+  "tide times run 15-45 min early; heights are open-water, not face height.";
+
+const TOOL_DESCRIPTION =
+  "Surf forecast for up to 6 spots in one call (Open-Meteo, CC BY 4.0). " +
+  "Returns per spot and day: max wave height (m) with primary swell, secondary " +
+  "swell and wind sea (height m, period s, direction), wind range (kn) and " +
+  "direction, air temperature (°C), rain (mm), up to two contiguous best wind " +
+  "windows with tide level, and high/low water times with heights in m " +
+  "relative to mean sea level; plus mean water temperature (°C). Times are " +
+  "local to the spot. `facing` is the direction the beach looks out to sea in " +
+  "degrees (0=N, 90=E, 180=S, 270=W); without it wind can only be rated as " +
+  "light or not. Values are open-water model estimates, not face height on " +
+  "the peak; tide times tend to run early. Read-only, no side effects.";
+
+const inputSchema = z.object({
+  spots: z.array(z.object({
+    name: z.string().min(1).max(80).describe("Spot name, used to label the result"),
+    lat: z.number().min(-90).max(90).describe("Latitude in decimal degrees"),
+    lon: z.number().min(-180).max(180).describe("Longitude in decimal degrees"),
+    facing: z.number().min(0).max(360).nullish()
+      .describe("Direction the beach faces out to sea, degrees (0=N, 270=W)"),
+  })).min(1).max(MAX_SPOTS).describe(`1 to ${MAX_SPOTS} spots`),
+  days: z.number().int().min(1).max(MAX_DAYS).default(3).describe("Forecast days, 1-7"),
+  hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(0).max(23)])
+    .optional().describe("Local hour range [from, to] used for days and windows; default [6, 20]"),
+});
+
+// ---------------------------------------------------------------- fetching
+
+class UpstreamError extends Error {}
+
+async function getJson(url: string, attempts = 3): Promise<ApiResponse[]> {
+  let last = "";
+  for (let i = 0; i < attempts; i++) {
+    const res = await fetch(url, { headers: { "User-Agent": `surf-guide-mcp/${VERSION}` } });
+    if (res.ok) {
+      const data = (await res.json()) as ApiResponse | ApiResponse[];
+      return Array.isArray(data) ? data : [data];
+    }
+    last = `${res.status} ${res.statusText}`;
+    if (![429, 500, 502, 503, 504].includes(res.status)) break;
+    const wait = Number(res.headers.get("Retry-After"));
+    await new Promise((ok) => setTimeout(ok, Math.min(Number.isFinite(wait) && wait > 0 ? wait * 1000 : 1000 * 2 ** i, 8000)));
+  }
+  throw new UpstreamError(`Open-Meteo: ${last}`);
+}
+
+const round2 = (x: number) => Math.round(x * 100) / 100;
+const hourKey = (d = new Date()) => d.toISOString().slice(0, 13);
+
+export interface CacheStats { hits: number; misses: number }
+
+/**
+ * Raw Open-Meteo responses per spot, cached per rounded coordinate (2 decimal
+ * places, about 1 km), forecast days and UTC hour. All users share one server
+ * IP towards Open-Meteo, so this keeps the shared free quota intact. Misses are
+ * fetched together in one multi-location request per API.
+ */
+export async function fetchSpots(spots: Spot[], days: number, cache: Cache | null,
+  now = new Date()): Promise<{ marine: ApiResponse[]; weather: ApiResponse[]; stats: CacheStats }> {
+  const stats: CacheStats = { hits: 0, misses: 0 };
+  const coords = spots.map((s) => ({ lat: round2(s.lat), lon: round2(s.lon) }));
+  const key = (kind: string, c: { lat: number; lon: number }) =>
+    new Request(`${CACHE_ORIGIN}/${kind}?lat=${c.lat}&lon=${c.lon}&days=${days}&h=${hourKey(now)}`);
+
+  const out: Record<"marine" | "weather", Array<ApiResponse | null>> = {
+    marine: spots.map(() => null), weather: spots.map(() => null),
+  };
+  for (const kind of ["marine", "weather"] as const) {
+    const missing: number[] = [];
+    for (let i = 0; i < coords.length; i++) {
+      const hit = cache ? await cache.match(key(kind, coords[i])) : undefined;
+      if (hit) {
+        out[kind][i] = (await hit.json()) as ApiResponse;
+        stats.hits++;
+      } else {
+        missing.push(i);
+        stats.misses++;
+      }
+    }
+    if (!missing.length) continue;
+    const params = new URLSearchParams({
+      latitude: missing.map((i) => coords[i].lat).join(","),
+      longitude: missing.map((i) => coords[i].lon).join(","),
+      timezone: "auto",
+      forecast_days: String(days),
+      hourly: kind === "marine" ? MARINE_VARS : WEATHER_VARS,
+      ...(kind === "weather" ? { wind_speed_unit: "kn" } : {}),
+    });
+    const got = await getJson(`${kind === "marine" ? MARINE : WEATHER}?${params}`);
+    if (got.length !== missing.length) {
+      throw new UpstreamError(`Open-Meteo returned ${got.length} results for ${missing.length} spots`);
+    }
+    for (let k = 0; k < missing.length; k++) {
+      const i = missing[k];
+      out[kind][i] = got[k];
+      if (cache) {
+        await cache.put(key(kind, coords[i]), new Response(JSON.stringify(got[k]), {
+          headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${CACHE_TTL_S}` },
+        }));
+      }
+    }
+  }
+  return { marine: out.marine as ApiResponse[], weather: out.weather as ApiResponse[], stats };
+}
+
+// ------------------------------------------------------------------ server
+
+export function buildServer(cache: Cache | null): McpServer {
+  const server = new McpServer({ name: "surf-guide", version: VERSION }, { instructions: INSTRUCTIONS });
+  server.registerTool("get_surf_forecast", {
+    title: "Surf forecast",
+    description: TOOL_DESCRIPTION,
+    inputSchema,
+    annotations: {
+      title: "Surf forecast",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  }, async ({ spots, days, hours }) => {
+    const list: Spot[] = spots.map((s) => ({
+      name: s.name, lat: s.lat, lon: s.lon, facing: s.facing == null ? null : s.facing % 360,
+    }));
+    const range: [number, number] = hours ? [Math.min(...hours), Math.max(...hours)] : [6, 20];
+    try {
+      const { marine, weather, stats } = await fetchSpots(list, days, cache);
+      const result = report(list, marine, weather, range,
+        new Date().toISOString().slice(0, 16) + "Z");
+      console.log(JSON.stringify({ event: "forecast", spots: list.length, days, cache: stats }));
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(result) }],
+        structuredContent: result,
+        _meta: { "surf-guide/cache": stats },
+      };
+    } catch (e) {
+      const msg = e instanceof UpstreamError ? e.message : "unexpected error";
+      console.error(JSON.stringify({ event: "error", message: String(e) }));
+      return {
+        isError: true,
+        content: [{ type: "text" as const, text: `${msg}. Fall back to a web forecast source and say the data is missing.` }],
+      };
+    }
+  });
+  return server;
+}
+
+const ABOUT = `Surf Guide MCP server ${VERSION}
+MCP endpoint: POST /mcp (Streamable HTTP, stateless, no auth)
+Tool: get_surf_forecast (read-only)
+Forecast data: Open-Meteo (https://open-meteo.com), CC BY 4.0
+Source: https://github.com/johwolf/surf-guide-skill
+`;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/" && request.method === "GET") {
+      return new Response(ABOUT, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+    if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
+
+    if (env.RATE_LIMITER) {
+      const client = request.headers.get("CF-Connecting-IP") ?? "unknown";
+      const { success } = await env.RATE_LIMITER.limit({ key: client });
+      if (!success) {
+        return Response.json(
+          { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded, try again in a minute" } },
+          { status: 429, headers: { "Retry-After": "60" } });
+      }
+    }
+
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const server = buildServer(cache);
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    await server.connect(transport);
+    return transport.handleRequest(request);
+  },
+};

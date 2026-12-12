@@ -1,0 +1,58 @@
+{
+ "spots": [
+  {
+   "name": "Inland",
+   "lat": 48.0,
+   "lon": 8.0,
+   "facing": null
+  }
+ ],
+ "days": 1,
+ "hours": [
+  6,
+  20
+ ],
+ "marine": [
+  {
+   "hourly": {}
+  }
+ ],
+ "weather": [
+  {
+   "hourly": {
+    "time": [
+     "2026-12-14T06:00"
+    ],
+    "wind_speed_10m": [
+     5.0
+    ]
+   }
+  }
+ ],
+ "expected": {
+  "units": {
+   "wave": "m",
+   "wind": "kn",
+   "temp": "C",
+   "tide": "m (MSL)"
+  },
+  "source": "Open-Meteo (CC BY 4.0)",
+  "notes": [
+   "open-water model values, not face height on the peak",
+   "tide times from model sea level; they tend to run early (about 15-45 min depending on coast), cross-check when the call hinges on the tide; not for navigation"
+  ],
+  "spots": [
+   {
+    "name": "Inland",
+    "lat": 48.0,
+    "lon": 8.0,
+    "facing": null,
+    "facing_compass": null,
+    "water_c": null,
+    "has_tide_data": false,
+    "days": [],
+    "error": "no wave data returned; coordinates may sit inland or in a sheltered harbour, move them into open water"
+   }
+  ]
+ }
+}

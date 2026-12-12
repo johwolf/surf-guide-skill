@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "surf-guide-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Per-client limit on /mcp (keyed by CF-Connecting-IP). Hosts such as
+  // ChatGPT and claude.ai call from their own servers, so this mainly stops
+  // a single runaway client; the Open-Meteo cache is the main protection.
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

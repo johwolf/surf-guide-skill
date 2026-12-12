@@ -88,13 +88,20 @@ drops out here. Aim for 3–5 candidates.
 
 ### Step 3 — Data
 
-Read the data-sources section of `references/guide.md` first.
+Read the data-sources section of `references/guide.md` first. Take the first
+of these that is available:
 
-If code execution with network access is available, run the bundled
-`scripts/forecast.py --compact` with all candidates in one call. The path is
-relative to the folder this SKILL.md lives in (in Claude:
-`${CLAUDE_SKILL_DIR}/scripts/forecast.py`). Otherwise use Open-Meteo or
-forecast pages through the host's web tools, max 2–3 fetches.
+1. **A connected surf forecast tool** (`get_surf_forecast`, from this plugin's
+   forecast server). Call it once with all candidates, including `facing`.
+2. **The bundled script**, if code execution with network access is
+   available: `scripts/forecast.py --compact` with all candidates in one call.
+   The path is relative to the folder this SKILL.md lives in (in Claude:
+   `${CLAUDE_SKILL_DIR}/scripts/forecast.py`).
+3. **Web fallback**: Open-Meteo or forecast pages through the host's web
+   tools, max 2–3 fetches.
+
+The tool and the script return the same data. If the tool returns an error,
+try the next option and say what was missing.
 
 Model tide times run early (15–45 min depending on coast); confirm by web
 search when the call hinges on the tide, and always on the fallback path.

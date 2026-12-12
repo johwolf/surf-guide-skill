@@ -4,3 +4,4 @@ dist/
 .DS_Store
 plugin/evals/results/
 plugin/evals-live/results/
+plugin/evals-mcp/results/

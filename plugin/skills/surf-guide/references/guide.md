@@ -93,7 +93,14 @@ For hazards: always term + what to do about it.
 
 ## Data sources
 
-**A. Open-Meteo via script (default)**
+**A0. Forecast tool (preferred when connected)** — `get_surf_forecast` takes
+`spots` (name, lat, lon, optional facing in degrees), `days` (1–7) and
+optional `hours` [from, to]. Up to 6 spots per call. It returns the same
+analysis as the script's `--json --compact`: per day max waves with swell
+components, wind range and class, up to two best wind windows with tide level,
+and high/low water; units m, kn, °C, tide in m relative to mean sea level.
+
+**A. Open-Meteo via script (default without the tool)**
 
 Path is relative to the skill folder (`${CLAUDE_SKILL_DIR}` in Claude).
 ```
