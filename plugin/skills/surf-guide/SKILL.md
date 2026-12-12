@@ -180,8 +180,10 @@ without pulling a single number. You should be down to 3–5 real candidates.
 Read `references/guide.md` data-sources section first.
 
 When local script execution and network access are available, run the bundled
-`scripts/forecast.py --compact` with all candidates in one call, resolving the
-path relative to this skill directory. Otherwise query Open-Meteo or another
+`scripts/forecast.py --compact` with all candidates in one call. The path is
+relative to the folder this SKILL.md lives in; where the host provides a
+skill-directory variable, use it (in Claude: `${CLAUDE_SKILL_DIR}/scripts/forecast.py`).
+Otherwise query Open-Meteo or another
 current numerical forecast source through the host's web tools. The script
 also returns estimated high and low water; confirm by web search ("tide times
 [place] [date]") when the call hinges on the tide or the script has no tide

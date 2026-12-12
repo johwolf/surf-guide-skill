@@ -94,8 +94,10 @@ For hazards: always term + what to do about it.
 ## Data sources
 
 **A. Open-Meteo via script (default)**
+
+Path is relative to the skill folder (`${CLAUDE_SKILL_DIR}` in Claude).
 ```
-python scripts/forecast.py --days 2 \
+python3 scripts/forecast.py --days 2 \
     --spot "Cotillo:28.68,-14.01,270" \
     --spot "Corralejo:28.74,-13.83,45"
 ```

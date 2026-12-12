@@ -1,4 +1,4 @@
-"""Offline tests for scripts/forecast.py. No network needed.
+"""Offline tests for plugin/skills/surf-guide/scripts/forecast.py. No network needed.
 
 Run:  python -m unittest discover -s tests
 """
@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "plugin" / "skills" / "surf-guide" / "scripts"))
 import forecast as fc  # noqa: E402
 
 TIDE_PERIOD_H = 12.42
