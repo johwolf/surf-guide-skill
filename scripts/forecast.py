@@ -501,7 +501,7 @@ def to_json(results, compact):
         "source": "Open-Meteo (CC BY 4.0)",
         "fetched_at": datetime.now().astimezone().isoformat(timespec="minutes"),
         "notes": ["open-water model values, not face height on the peak",
-                  "tide from model sea level, an estimate, not for navigation"],
+                  "tide times from model sea level; they tend to run early (about 15-45 min depending on coast), cross-check when the call hinges on the tide; not for navigation"],
         "spots": out,
     }
 
@@ -579,7 +579,8 @@ def main(argv=None):
     for res in results:
         render_text(res, a.compact)
     print("# Source: Open-Meteo (CC BY 4.0). Open-water model values, not face "
-          "height on the peak. Tides are model estimates, not for navigation.")
+          "height on the peak. Tide times are model estimates that tend to run early "
+          "(about 15-45 min depending on coast); not for navigation.")
     return 0
 
 
