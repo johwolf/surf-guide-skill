@@ -57,3 +57,55 @@ pulling and reading forecast data, tides, cams. Once the MCP server exists
 (Phase 3), add cases that call `get_surf_forecast` through
 `plugin/evals/mocks/` so the full flow can be compared with and without the
 plugin.
+
+## Realistic check: does the skill help at all? (2026-12-13)
+
+The suite above hands over data and spot notes, so it cannot show the skill's
+value. A second suite, `plugin/evals-live/`, asks four real questions with no
+notes (beginner in Sagres, intermediate in Hossegor, German request for north
+Fuerteventura, Tuesday to Thursday in Ericeira) and allows `WebSearch`,
+`WebFetch` and `Bash`. One run per arm, live data, so it is a snapshot, not a
+benchmark.
+
+```bash
+cd plugin
+claude plugin eval . --eval-dir evals-live --allow-tools Bash WebFetch WebSearch --no-publish
+```
+
+| Case | With plugin | Without plugin | Without: what went wrong |
+|---|---|---|---|
+| beginner-sagres | 5/5 | 1/5 | numbers without a source, no tide times; no web search |
+| german-fuerteventura | 5/5 | 2/5 | no forecast at all ("network blocked"), generic decision table; no web search |
+| intermediate-hossegor | 5/5 | 5/5 | – |
+| multiday-ericeira | 5/5 | 4/5 | no caveats about uncertainty |
+| **Total** | **20/20** | **12/20** | |
+
+Graders: real numbers with a source, time window plus tide, honest gaps,
+level fit (case-specific), web search used. Cost: $4.02 API-equivalent,
+about a quarter of a Pro 5-hour window.
+
+What the transcripts show:
+
+- **With the plugin the model always researched** (2–4 web searches, 13–15
+  turns), gave numbers per spot, a window, tide times with a source, and named
+  spots that are "working, not for you" (Tonel for the Sagres beginner).
+- **Without it the model sometimes didn't look at all.** In two of four cases
+  it made no web search and answered from general knowledge; for
+  Fuerteventura it gave no forecast, only a table of "if the swell is X, go
+  to Y". When it did search (Hossegor), it was as good as with the plugin.
+- **Spot check against Open-Meteo (run the same evening):** Sagres with
+  plugin said Amado 0.75 m at 10 s WNW, wind ESE/SE 5–6 kn, low tide about
+  11:20; the model run shows 0.8 m (8 s WNW plus a 13 s SW component), wind
+  1–6 kn ESE→SE, low tide 10:55 model time, which is about 11:20 after the
+  known early bias. The without-plugin Sagres numbers (0.9 m, 10 s, light
+  easterly) were also plausible; its weakness was missing tides and sources,
+  not wrong numbers.
+- **The bundled script could not reach Open-Meteo** in this sandbox; the
+  skill fell back to surf-forecast.com and tide tables and said so. That is
+  the normal situation in hosted chat without a domain allowlist, and the
+  main argument for the MCP server in Phase 3.
+
+Verdict: the skill's value is not in judgment on clean data (the base model
+does that) but in **making the model do the work**: research the spots, get
+real numbers with sources, place a time window, check tides, and say what it
+could not check. The data path is the weak link, which Phase 3 addresses.
