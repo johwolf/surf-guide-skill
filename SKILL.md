@@ -182,8 +182,10 @@ Read `references/guide.md` data-sources section first.
 When local script execution and network access are available, run the bundled
 `scripts/forecast.py --compact` with all candidates in one call, resolving the
 path relative to this skill directory. Otherwise query Open-Meteo or another
-current numerical forecast source through the host's web tools. Get tides via
-web search ("tide times [place] [date]"). Use Surfline or local forecasters for
+current numerical forecast source through the host's web tools. The script
+also returns estimated high and low water; confirm by web search ("tide times
+[place] [date]") when the call hinges on the tide or the script has no tide
+data, and always via web search on the fallback path. Use Surfline or local forecasters for
 a qualitative read only; they supplement rather than replace numerical data.
 
 **Budget:** compact script calls are cheap — 3–5 candidates, no problem.
@@ -302,8 +304,9 @@ is noise. Say so.
   scoring, wetsuit and board guidance. Read before Step 1 and Step 4.
 - `references/guide.md` — which sources, in what order, with what limits,
   including the fallback. Read before Step 3.
-- `scripts/forecast.py` — pulls swell, wind and weather for one or several spots
-  from Open-Meteo as a compact hourly table. Usage is in `references/guide.md`.
+- `scripts/forecast.py` — pulls swell, wind, weather and estimated tides for
+  one or several spots from Open-Meteo: best wind windows plus high/low water
+  per day (`--compact`), or JSON (`--json`). Usage is in `references/guide.md`.
 
 ## Optional persistence
 

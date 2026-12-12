@@ -6,7 +6,7 @@ A portable agent skill for [Claude](https://claude.ai), ChatGPT, and Codex. Give
 
 1. **Asks once** for your surf level and stores it, so you don't repeat yourself every session
 2. **Finds spots** near your location, filters out anything above your level or unsuitable for the conditions
-3. **Pulls live data** — swell, wind, tides, water temperature — via [Open-Meteo](https://open-meteo.com/) (free, no API key)
+3. **Pulls live data** — swell (all components), wind, estimated tides, water temperature — via [Open-Meteo](https://open-meteo.com/) (free, no API key)
 4. **Rates and ranks** what's left, with a time window and honest uncertainty
 5. **Remembers spots** you've checked before, so repeat visits are instant
 
@@ -57,7 +57,13 @@ surf-guide/
 ├── references/
 │   └── guide.md          # Levels, scoring, data sources, glossary
 └── scripts/
-    └── forecast.py       # Open-Meteo fetcher (swell, wind, weather)
+    └── forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
+```
+
+## Development
+
+```bash
+python -m unittest discover -s tests   # offline, no network needed
 ```
 
 ## Setup for best results
@@ -99,7 +105,8 @@ Spots above your level are **excluded**, not downgraded — even if they're the 
 | Source | What for | Access |
 |---|---|---|
 | [Open-Meteo Marine API](https://open-meteo.com/) | Swell, wind, water temp | Free, CC BY 4.0 |
-| Web search | Tide times | Free |
+| Open-Meteo sea level | Estimated high/low water | Free, CC BY 4.0 |
+| Web search | Tide cross-check, fallback | Free |
 | [Surfline](https://www.surfline.com/) | Spot descriptions, level notes | Public pages only (no paywall bypass) |
 | [surf-forecast.com](https://www.surf-forecast.com/) | Spot orientation, fallback forecast | Free |
 
@@ -107,7 +114,7 @@ Spots above your level are **excluded**, not downgraded — even if they're the 
 
 - **Wave models aren't cameras.** They run on multi-km grids and don't know sandbanks or local refraction. The skill says this when it matters and points you to a webcam.
 - **Complex coasts** (peninsulas, island lees) can fool the model systematically. The skill switches to local forecast sources when it recognises this.
-- **Tides** come from web search, not the model. Occasionally the search misses — the skill flags when tide data is absent.
+- **Tides** are estimated from Open-Meteo's modelled sea level (roughly ± half an hour). On tide-critical calls the skill cross-checks with published tide tables and flags missing data. Not for navigation.
 - **Beyond 3 days**, wind and wave-shape predictions lose reliability fast. The skill says so instead of faking precision.
 
 ## License

@@ -101,11 +101,23 @@ python scripts/forecast.py --days 2 \
 ```
 Format: `Name:lat,lon[,facing]`. All spots in one call. Use `--compact` for
 a summary instead of hourly rows (preferred — saves tokens).
+
+What `--compact` gives per day: max wave height with its parts (primary swell,
+secondary swell, wind sea), wind range, air temp, up to two **contiguous** best
+wind windows (with tide level at start and end), and high/low water times.
+`--json` prints the same analysis as JSON. On 429 the script retries by
+itself; only report a gap if it still fails.
 On a network denial, name the required domains once
 (`marine-api.open-meteo.com` and `api.open-meteo.com`) and ask the user to allow
 them through the host's network controls when supported; otherwise fall back to D.
 
-**B. Tides** — search "tide times [place] [date]". Open-Meteo has none.
+**B. Tides** — the script derives high and low water from Open-Meteo's
+modelled sea level. Good enough to place a surf window; present the times as
+estimates (± roughly half an hour). Cross-check with a web search ("tide times
+[place] [date]") when the call hinges on the tide (big-range coasts, reefs,
+tide-sensitive spots) or the script reports no tide data for a point. If the
+script says the range is tiny (< 0.3 m, e.g. Mediterranean), ignore tide in
+the rating.
 
 **C. Spot knowledge** — Surfline (descriptions, not numbers — paywall),
 surf-forecast.com (orientation, swell window, tide), Windguru/Windfinder
