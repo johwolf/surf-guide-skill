@@ -114,7 +114,7 @@ Spots above your level are **excluded**, not downgraded — even if they're the 
 
 - **Wave models aren't cameras.** They run on multi-km grids and don't know sandbanks or local refraction. The skill says this when it matters and points you to a webcam.
 - **Complex coasts** (peninsulas, island lees) can fool the model systematically. The skill switches to local forecast sources when it recognises this.
-- **Tides** are estimated from Open-Meteo's modelled sea level (roughly ± half an hour). On tide-critical calls the skill cross-checks with published tide tables and flags missing data. Not for navigation.
+- **Tides** are estimated from Open-Meteo's modelled sea level. Checked against official tables, the times run early by about 15–45 minutes depending on the coast (see [docs/tide-check.md](docs/tide-check.md)). On tide-critical calls the skill cross-checks with published tide tables and flags missing data. Not for navigation.
 - **Beyond 3 days**, wind and wave-shape predictions lose reliability fast. The skill says so instead of faking precision.
 
 ## License
