@@ -1,0 +1,19 @@
+{
+  "name": "surf-guide",
+  "owner": {
+    "name": "Johannes",
+    "url": "https://github.com/johwolf"
+  },
+  "description": "Surf Guide plugin: level-matched surf calls from live forecast data.",
+  "plugins": [
+    {
+      "name": "surf-guide",
+      "displayName": "Surf Guide",
+      "source": "./plugin",
+      "description": "Level-matched surf calls from live forecast data: ranks suitable spots, finds the best time window, flags hazards and suggests board and wetsuit for the conditions.",
+      "version": "1.0.0",
+      "category": "lifestyle",
+      "tags": ["surf", "forecast", "tides"]
+    }
+  ]
+}
