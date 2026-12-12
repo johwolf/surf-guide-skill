@@ -1,6 +1,7 @@
 # Surf Guide MCP server
 
-Remote MCP server behind the Surf Guide plugin. One read-only tool,
+Remote MCP server behind the Surf Guide plugin, live at
+`https://surf-guide-mcp.surf-guide-mcp.workers.dev/mcp`. One read-only tool,
 `get_surf_forecast`, returning the same analysis as
 `plugin/skills/surf-guide/scripts/forecast.py --json --compact`.
 

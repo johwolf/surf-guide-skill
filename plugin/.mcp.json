@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "surf-guide-forecast": {
+      "type": "http",
+      "url": "https://surf-guide-mcp.surf-guide-mcp.workers.dev/mcp"
+    }
+  }
+}
