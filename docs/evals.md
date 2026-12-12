@@ -109,3 +109,38 @@ Verdict: the skill's value is not in judgment on clean data (the base model
 does that) but in **making the model do the work**: research the spots, get
 real numbers with sources, place a time window, check tides, and say what it
 could not check. The data path is the weak link, which Phase 3 addresses.
+
+## MCP path (2026-12-13)
+
+`plugin/evals-mcp/` repeats the four live cases with the plugin's forecast
+server allowed and a grader that checks `get_surf_forecast` was called (the
+web-search grader is dropped). `claude plugin eval` only starts a plugin's
+remote server with `--allow-real-servers`; without it the tool is silently
+missing and the run measures nothing.
+
+```bash
+cd plugin
+claude plugin eval . --eval-dir evals-mcp --ablation none --allow-real-servers \
+  --allow-tools Bash WebFetch WebSearch \
+  mcp__plugin_surf-guide_surf-guide-forecast__get_surf_forecast --no-publish
+```
+
+| Case | Score | Turns | Note |
+|---|---|---|---|
+| beginner-sagres | 6/6 | 11 | |
+| german-fuerteventura | 6/6 | 13 | |
+| intermediate-hossegor | 6/6 | 11 | |
+| multiday-ericeira | 5/6 | 11 | level-fit failed, see below |
+| **Total** | **23/24** | | script path last run: 20/20 (5 graders) |
+
+The tool was called in every case. Runs took 11–13 turns instead of 13–15
+and cost $2.42 for four runs.
+
+Ericeira: a 2.5–3.5 m NW swell was forecast for all three days. The answer
+said every Ericeira beach was over the 1.5 m limit and sent the surfer to
+Carcavelos with windows per day, flagging that the model cannot show how much
+smaller the swell gets inside the bay. The judges failed it because the
+recommended spot's open-water numbers (2.0–2.9 m) exceed 1.5 m. The call is
+sound; the rubric does not cover "too big everywhere, here is the sheltered
+option". It also shifted model tide times by about 35 minutes ("corrected"),
+which the skill does not ask for; it only says to cross-check.

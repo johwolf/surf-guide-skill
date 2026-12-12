@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 mkdir -p dist
 rm -f dist/surf-guide.zip dist/surf-guide-skill.zip
-git archive --format=zip -o dist/surf-guide.zip HEAD:plugin -- . ":(exclude)evals" ":(exclude)evals-live"
+git archive --format=zip -o dist/surf-guide.zip HEAD:plugin -- . ":(exclude)evals" ":(exclude)evals-live" ":(exclude)evals-mcp"
 git archive --format=zip --prefix=surf-guide/ -o dist/surf-guide-skill.zip \
   HEAD:plugin/skills/surf-guide
 unzip -l dist/surf-guide.zip
