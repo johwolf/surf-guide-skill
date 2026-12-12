@@ -1,14 +1,14 @@
-# 🏄 Surf Guide — Claude, ChatGPT & Codex Skill
+# 🏄 Surf Guide — plugin for Claude, ChatGPT & Codex
 
-A portable agent skill for [Claude](https://claude.ai), ChatGPT, and Codex. Give it a location and your ability level, and it pulls live forecast data to tell you which spots are worth paddling out at — and when.
+A plugin with one agent skill for [Claude](https://claude.ai) (chat, Cowork, Claude Code), ChatGPT, and Codex. Give it a location and your ability level, and it pulls live forecast data to tell you which spots are worth paddling out at — and when.
 
 ## What it does
 
-1. **Asks once** for your surf level and stores it, so you don't repeat yourself every session
+1. **Asks for your surf level** in one short message. If your host has memory and you allow it, it can keep the level so you don't repeat it; saving is optional
 2. **Finds spots** near your location, filters out anything above your level or unsuitable for the conditions
 3. **Pulls live data** — swell (all components), wind, estimated tides, water temperature — via [Open-Meteo](https://open-meteo.com/) (free, no API key)
 4. **Rates and ranks** what's left, with a time window and honest uncertainty
-5. **Remembers spots** you've checked before, so repeat visits are instant
+5. **Can reuse verified spot details** through the host's memory, if available and allowed, so repeat checks are faster
 
 Built for surfers of all levels. Beginners get plain-language explanations and conservative safety filters. Experienced surfers get the full picture without hand-holding.
 
@@ -24,46 +24,70 @@ Built for surfers of all levels. Beginners get plain-language explanations and c
 
 ## Install
 
-### Claude
+### claude.ai and Cowork
 
-1. Download the `.skill` file from [Releases](../../releases)
-2. In Claude → Settings → Skills → drag the file in
+1. Open **Customize → Plugins** (<https://claude.ai/customize/plugins>).
+2. Either **Add → Add marketplace** and enter `johwolf/surf-guide-skill`, then
+   install **Surf Guide**; or download `surf-guide.zip` from
+   [Releases](../../releases) and use **Add → Upload plugin**.
+
+### Claude Code
+
+```text
+/plugin install surf-guide --marketplace johwolf/surf-guide-skill
+```
+
+On versions before 2.1.275, add the marketplace first:
+
+```text
+/plugin marketplace add johwolf/surf-guide-skill
+/plugin install surf-guide@surf-guide
+```
+
+To try a local checkout: `claude --plugin-dir ./plugin`.
 
 ### ChatGPT
 
-1. Download the `.skill` file from [Releases](../../releases)
-2. Open **Skills** in the ChatGPT desktop app and import the file
+1. Download `surf-guide-skill.zip` (the skill folder only) from
+   [Releases](../../releases).
+2. Open **Skills** in the ChatGPT desktop app and import the file.
+
+A full ChatGPT plugin listing will follow once the forecast server is live.
 
 ### Codex
 
-Ask Codex to install this repository with `$skill-installer`:
+Ask Codex to install the skill folder with `$skill-installer`:
 
 ```text
-$skill-installer install https://github.com/johwolf/surf-guide-skill
+$skill-installer install https://github.com/johwolf/surf-guide-skill/tree/main/plugin/skills/surf-guide
 ```
 
-You can then invoke it explicitly with `$surf-guide`; Codex can also activate it
+Invoke it explicitly with `$surf-guide`; Codex can also activate it
 automatically when the request matches the skill description.
 
-### Manual / other compatible hosts
-
-Copy the folder into the host's skills directory while keeping this structure:
+### Repository layout
 
 ```
-surf-guide/
-├── SKILL.md              # Main skill instructions
-├── agents/
-│   └── openai.yaml       # ChatGPT/Codex UI metadata
-├── references/
-│   └── guide.md          # Levels, scoring, data sources, glossary
-└── scripts/
-    └── forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
+.claude-plugin/marketplace.json   # lets Claude add this repo as a marketplace
+plugin/                           # the plugin, exactly what gets installed
+├── .claude-plugin/plugin.json
+├── LICENSE
+└── skills/surf-guide/
+    ├── SKILL.md                  # main skill instructions
+    ├── agents/openai.yaml        # ChatGPT/Codex UI metadata
+    ├── references/guide.md       # levels, scoring, data sources, glossary
+    └── scripts/forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
+tests/                            # offline unit tests (not shipped)
+docs/                             # notes such as the tide check (not shipped)
 ```
 
 ## Development
 
 ```bash
-python -m unittest discover -s tests   # offline, no network needed
+python3 -m unittest discover -s tests      # offline, no network needed
+claude plugin validate plugin              # plugin manifest and skill
+claude plugin validate .                   # marketplace manifest
+./tools/build-zips.sh                      # dist/surf-guide.zip and dist/surf-guide-skill.zip
 ```
 
 ## Setup for best results
@@ -86,6 +110,20 @@ If the host provides memory and saving is permitted, the skill can retain your
 surf level, usual board, home region, driving radius, and verified spot data.
 It does not require Claude-specific `/topics/...` paths, so the same workflow is
 portable across supported hosts. Without memory, it simply researches fresh.
+
+## What data goes where
+
+- **Open-Meteo** (`api.open-meteo.com`, `marine-api.open-meteo.com`): when the
+  bundled script runs, it sends the latitude and longitude of the candidate
+  surf spots, the number of forecast days and the list of requested variables
+  over HTTPS. No name, account, API key or surf level is sent. Like any web
+  request, Open-Meteo sees the IP address of the machine running the script.
+- **Web search and forecast pages**: the skill asks the host to search for spot
+  guides, webcams and tide tables (spot or region names) through the host's own
+  web tools. What those tools send is governed by the host.
+- **Memory**: your level, board, home region and verified spot details are only
+  kept if your host has a memory feature and you allow it. The plugin itself
+  stores nothing and sends nothing to the author.
 
 ## How it rates spots
 
