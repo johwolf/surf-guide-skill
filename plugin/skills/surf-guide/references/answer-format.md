@@ -3,8 +3,13 @@
 Short, ranked, with a time window and honest uncertainty.
 
 **Language and headings.** Write in whatever language the user wrote in. The
-template below uses English labels as placeholders — translate them. If the user
-writes German, the heading is "Kurzfazit", not "The call".
+template below uses English labels as placeholders — translate every one of
+them, including "Top pick" and "Runner-up", and the table header. Don't keep an
+English label because it sounds like surf slang. In German, for example:
+"Kurzfazit", "Ranking", "Unser Tipp im Detail", "Alternative", "Daten"; the
+detail labels "Bedingungen", "Zeitfenster", "Für dein Level", "Achtung",
+"Ausrüstung", "Webcam"; table header "Spot", "Wertung", "Zeitfenster",
+"Wellen", "Wind", "Gezeiten", "Warum".
 
 **Units — pick one system, then stick to it.** Within a single answer, don't
 mix metres and feet or knots and km/h without an inline conversion. For tiers

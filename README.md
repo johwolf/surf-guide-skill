@@ -72,10 +72,13 @@ automatically when the request matches the skill description.
 plugin/                           # the plugin, exactly what gets installed
 ├── .claude-plugin/plugin.json
 ├── LICENSE
+├── evals/                    # eval cases (not in the release ZIP)
 └── skills/surf-guide/
     ├── SKILL.md                  # main skill instructions
     ├── agents/openai.yaml        # ChatGPT/Codex UI metadata
     ├── references/guide.md       # levels, scoring, data sources, glossary
+    ├── references/voice.md       # tone and jargon by level
+    ├── references/answer-format.md  # answer template and rules
     └── scripts/forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
 tests/                            # offline unit tests (not shipped)
 docs/                             # notes such as the tide check (not shipped)
@@ -89,6 +92,10 @@ claude plugin validate plugin              # plugin manifest and skill
 claude plugin validate .                   # marketplace manifest
 ./tools/build-zips.sh                      # dist/surf-guide.zip and dist/surf-guide-skill.zip
 ```
+
+Behaviour evals live in `plugin/evals/` and need a signed-in Claude Code
+(`cd plugin && claude plugin eval . --no-publish`; real model calls, about
+$5 for the full suite with and without the plugin). Results: [docs/evals.md](docs/evals.md).
 
 ## Setup for best results
 
