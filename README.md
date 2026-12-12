@@ -80,7 +80,8 @@ plugin/                           # the plugin, exactly what gets installed
     ├── references/voice.md       # tone and jargon by level
     ├── references/answer-format.md  # answer template and rules
     └── scripts/forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
-tests/                            # offline unit tests (not shipped)
+server/                           # remote MCP server, Cloudflare Workers (not shipped)
+tests/                            # unit and parity tests, shared fixtures (not shipped)
 docs/                             # notes such as the tide check (not shipped)
 ```
 
@@ -125,6 +126,13 @@ portable across supported hosts. Without memory, it simply researches fresh.
   surf spots, the number of forecast days and the list of requested variables
   over HTTPS. No name, account, API key or surf level is sent. Like any web
   request, Open-Meteo sees the IP address of the machine running the script.
+- **Surf Guide forecast server** (when the plugin's connector is enabled):
+  the spot names, coordinates, beach facing and number of days go to the
+  plugin's server on Cloudflare Workers, which forwards the coordinates
+  (rounded to about 1 km) to Open-Meteo and caches the raw forecast for an
+  hour. It logs only the number of spots and cache hits, never coordinates or
+  names. Cloudflare sees the IP address of the calling host. Source in
+  [server/](server/).
 - **Web search and forecast pages**: the skill asks the host to search for spot
   guides, webcams and tide tables (spot or region names) through the host's own
   web tools. What those tools send is governed by the host.
