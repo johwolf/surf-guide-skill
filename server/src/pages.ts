@@ -45,7 +45,8 @@ direction a beach faces;</li>
 data. There are no accounts, cookies, analytics or advertising. Like every web
 server, it also receives the technical request data your assistant's platform
 sends (such as its IP address); for ChatGPT and Claude this is normally the
-platform's server, not your device.</p>
+platform's server, not your device. Cloudflare processes it to deliver the
+request; the server itself does not read or store it.</p>
 
 <h2>What it does with it</h2>
 <table>
@@ -54,10 +55,10 @@ platform's server, not your device.</p>
 <td>Fetch the forecast</td><td><a href="https://open-meteo.com/en/terms">Open-Meteo</a> (forecast data provider)</td>
 <td>The raw forecast is cached per rounded coordinate for up to 1 hour, then discarded</td></tr>
 <tr><td>Spot names, facing, hour range</td><td>Compute and label the result</td><td>No one</td><td>Not stored; only in the response</td></tr>
-<tr><td>IP address of the caller</td><td>Rate limit (60 requests per minute)</td><td>Cloudflare (hosting)</td><td>Held in memory for the rate-limit window, not logged by us</td></tr>
+<tr><td>Count of forecast requests sent to Open-Meteo (a number, no request details)</td><td>Stay within Open-Meteo's free limits</td><td>No one</td><td>Per minute, hour and day; old windows are deleted</td></tr>
 <tr><td>Number of spots, days, cache hits and misses, error messages</td><td>Operation and debugging</td><td>Cloudflare (hosting)</td><td>Server logs, deleted automatically after 7 days</td></tr>
 </table>
-<p>The server does not log coordinates, spot names or IP addresses. The
+<p>The server does not use or log IP addresses, coordinates or spot names. The
 forecast view shown in some apps loads nothing from other websites.</p>
 
 <h2>Service providers</h2>
@@ -95,7 +96,7 @@ Always check conditions on site, follow local rules and lifeguards, and
 decide for yourself whether it is safe to go out. You surf at your own risk.</p>
 
 <h2>Fair use</h2>
-<p>The server is free and rate limited. Do not overload it, scrape it in bulk
+<p>The server is free and has a shared daily data budget. Do not overload it, scrape it in bulk
 or use it to build a competing forecast service. Requests may be limited or
 blocked to protect the service.</p>
 

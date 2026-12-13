@@ -11,15 +11,21 @@ import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@model
 import { WIDGET_HTML } from "./widget.generated";
 import { PRIVACY, SUPPORT, TERMS } from "./pages";
 import { ORIGIN, WIDGET_URI } from "./config";
+import { parseLimits, unitsFor, type Decision, type UpstreamBudget } from "./budget";
+
+export { UpstreamBudget } from "./budget";
 import { MARINE_VARS, MAX_DAYS, WEATHER_VARS, report, type ApiResponse, type Spot } from "./analysis";
 
 export interface Env {
   /** Token from the OpenAI plugin portal's domain-verification step (wrangler secret). */
   OPENAI_APPS_CHALLENGE?: string;
-  RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  /** Global Open-Meteo budget (Durable Object, one instance). */
+  BUDGET?: DurableObjectNamespace<UpstreamBudget>;
+  /** Optional overrides of the budget, e.g. "300,2500,5000" (minute, hour, day). */
+  BUDGET_LIMITS?: string;
 }
 
-const VERSION = "1.2.1";
+const VERSION = "1.3.0";
 const MAX_SPOTS = 6;
 const MARINE = "https://marine-api.open-meteo.com/v1/marine";
 const WEATHER = "https://api.open-meteo.com/v1/forecast";
@@ -65,6 +71,12 @@ const inputSchema = z.object({
 // ---------------------------------------------------------------- fetching
 
 class UpstreamError extends Error {}
+class BudgetError extends Error {
+  constructor(public retryAfterS: number) { super(`budget exhausted, retry in ${retryAfterS} s`); }
+}
+export type TakeBudget = (units: number) => Promise<Decision>;
+const MARINE_N = MARINE_VARS.split(",").length;
+const WEATHER_N = WEATHER_VARS.split(",").length;
 
 async function getJson(url: string, attempts = 3): Promise<ApiResponse[]> {
   let last = "";
@@ -94,7 +106,7 @@ export interface CacheStats { hits: number; misses: number }
  * fetched together in one multi-location request per API.
  */
 export async function fetchSpots(spots: Spot[], days: number, cache: Cache | null,
-  now = new Date()): Promise<{ marine: ApiResponse[]; weather: ApiResponse[]; stats: CacheStats }> {
+  now = new Date(), budget: TakeBudget | null = null): Promise<{ marine: ApiResponse[]; weather: ApiResponse[]; stats: CacheStats }> {
   const stats: CacheStats = { hits: 0, misses: 0 };
   const coords = spots.map((s) => ({ lat: round2(s.lat), lon: round2(s.lon) }));
   const key = (kind: string, c: { lat: number; lon: number }) =>
@@ -116,6 +128,10 @@ export async function fetchSpots(spots: Spot[], days: number, cache: Cache | nul
       }
     }
     if (!missing.length) continue;
+    if (budget) {
+      const d = await budget(unitsFor(missing.length, kind === "marine" ? MARINE_N : WEATHER_N, days));
+      if (!d.ok) throw new BudgetError(d.retryAfterS);
+    }
     const params = new URLSearchParams({
       latitude: missing.map((i) => coords[i].lat).join(","),
       longitude: missing.map((i) => coords[i].lon).join(","),
@@ -143,7 +159,7 @@ export async function fetchSpots(spots: Spot[], days: number, cache: Cache | nul
 
 // ------------------------------------------------------------------ server
 
-export function buildServer(cache: Cache | null): McpServer {
+export function buildServer(cache: Cache | null, budget: TakeBudget | null = null): McpServer {
   const server = new McpServer({ name: "surf-guide", version: VERSION }, { instructions: INSTRUCTIONS });
   // MCP Apps view: hosts that support it (claude.ai, Claude Desktop, ChatGPT)
   // show the result as a spot x day grid; others use the JSON text.
@@ -186,7 +202,7 @@ export function buildServer(cache: Cache | null): McpServer {
     }));
     const range: [number, number] = hours ? [Math.min(...hours), Math.max(...hours)] : [6, 20];
     try {
-      const { marine, weather, stats } = await fetchSpots(list, days, cache);
+      const { marine, weather, stats } = await fetchSpots(list, days, cache, new Date(), budget);
       const result = report(list, marine, weather, range,
         new Date().toISOString().slice(0, 16) + "Z");
       console.log(JSON.stringify({ event: "forecast", spots: list.length, days, cache: stats }));
@@ -196,8 +212,18 @@ export function buildServer(cache: Cache | null): McpServer {
         _meta: { "surf-guide/cache": stats },
       };
     } catch (e) {
+      if (e instanceof BudgetError) {
+        console.log(JSON.stringify({ event: "budget", retryAfterS: e.retryAfterS }));
+        const mins = Math.max(1, Math.round(e.retryAfterS / 60));
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: `The forecast server has used its shared data budget for now ` +
+            `(new data in about ${mins} min; spots fetched recently still work). Fall back to a web forecast ` +
+            `source and say the data is missing.` }],
+        };
+      }
       const msg = e instanceof UpstreamError ? e.message : "unexpected error";
-      console.error(JSON.stringify({ event: "error", message: String(e) }));
+      console.error(JSON.stringify({ event: "error", message: e instanceof Error ? e.name : "unknown" }));
       return {
         isError: true,
         content: [{ type: "text" as const, text: `${msg}. Fall back to a web forecast source and say the data is missing.` }],
@@ -234,18 +260,21 @@ export default {
     }
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
 
-    if (env.RATE_LIMITER) {
-      const client = request.headers.get("CF-Connecting-IP") ?? "unknown";
-      const { success } = await env.RATE_LIMITER.limit({ key: client });
-      if (!success) {
-        return Response.json(
-          { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded, try again in a minute" } },
-          { status: 429, headers: { "Retry-After": "60" } });
-      }
-    }
-
     const cache = typeof caches !== "undefined" ? caches.default : null;
-    const server = buildServer(cache);
+    const ns = env.BUDGET;
+    const limits = parseLimits(env.BUDGET_LIMITS);
+    const budget: TakeBudget | null = ns
+      ? async (units) => {
+        try {
+          return await ns.get(ns.idFromName("global")).take(units, limits);
+        } catch (e) {
+          // fail open: a Durable Object hiccup should not break forecasts
+          console.error(JSON.stringify({ event: "budget-error", message: e instanceof Error ? e.name : "unknown" }));
+          return { ok: true, retryAfterS: 0, used: { minute: 0, hour: 0, day: 0 } };
+        }
+      }
+      : null;
+    const server = buildServer(cache, budget);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

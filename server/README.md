@@ -38,10 +38,16 @@ node scripts/preview-widget.mjs /tmp/surf-preview biscay-canaries-3d.json de-DE
   Cache API (per data centre, 1 h). Misses are fetched in one multi-location
   request per API. The tool result carries `_meta["surf-guide/cache"]` with
   hits and misses.
-- Limits: at most 6 spots per call, 1–7 days; 60 requests per minute per
-  client IP (Workers rate-limiting binding).
-- Logs: spot count, days and cache stats only. No coordinates or spot names
-  are logged. Cloudflare sees the caller's IP like any web request.
+- Limits: at most 6 spots per call, 1–7 days. A global budget for
+  Open-Meteo requests (Durable Object `UpstreamBudget`, `src/budget.ts`):
+  300 per minute, 2,500 per hour, 5,000 per day, counted the way Open-Meteo
+  counts (locations x variables over 10). When a window is used up, cached
+  spots still work and other calls get an error telling the model to fall
+  back to the web. No per-IP limit: hosts share IPs and Cloudflare's
+  rate-limit binding only counts approximately per location.
+- Logs: spot count, days, cache stats and budget refusals only. No
+  coordinates, spot names or IPs. Cloudflare sees the caller's IP like any
+  web request.
 
 ## Develop
 
