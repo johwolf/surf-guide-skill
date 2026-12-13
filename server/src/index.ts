@@ -7,13 +7,17 @@
 
 import { McpServer, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import { WIDGET_HTML } from "./widget.generated";
 import { MARINE_VARS, MAX_DAYS, WEATHER_VARS, report, type ApiResponse, type Spot } from "./analysis";
 
 export interface Env {
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
+// Bump the version in the URI whenever the widget changes: hosts cache by URI.
+export const WIDGET_URI = "ui://surf-guide/forecast-v1.html";
 const MAX_SPOTS = 6;
 const MARINE = "https://marine-api.open-meteo.com/v1/marine";
 const WEATHER = "https://api.open-meteo.com/v1/forecast";
@@ -136,7 +140,20 @@ export async function fetchSpots(spots: Spot[], days: number, cache: Cache | nul
 
 export function buildServer(cache: Cache | null): McpServer {
   const server = new McpServer({ name: "surf-guide", version: VERSION }, { instructions: INSTRUCTIONS });
-  server.registerTool("get_surf_forecast", {
+  // MCP Apps view: hosts that support it (claude.ai, Claude Desktop, ChatGPT)
+  // show the result as a spot x day grid; others use the JSON text.
+  registerAppResource(server, "Surf forecast view", WIDGET_URI, {
+    description: "Spot x day grid of the forecast data with details per day",
+  }, async () => ({
+    contents: [{
+      uri: WIDGET_URI,
+      mimeType: RESOURCE_MIME_TYPE,
+      text: WIDGET_HTML,
+      _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } },
+    }],
+  }));
+
+  registerAppTool(server, "get_surf_forecast", {
     title: "Surf forecast",
     description: TOOL_DESCRIPTION,
     inputSchema,
@@ -146,6 +163,12 @@ export function buildServer(cache: Cache | null): McpServer {
       destructiveHint: false,
       idempotentHint: true,
       openWorldHint: true,
+    },
+    _meta: {
+      ui: { resourceUri: WIDGET_URI },
+      "openai/outputTemplate": WIDGET_URI,
+      "openai/toolInvocation/invoking": "Fetching surf forecast…",
+      "openai/toolInvocation/invoked": "Surf forecast ready",
     },
   }, async ({ spots, days, hours }) => {
     const list: Spot[] = spots.map((s) => ({
@@ -176,7 +199,7 @@ export function buildServer(cache: Cache | null): McpServer {
 
 const ABOUT = `Surf Guide MCP server ${VERSION}
 MCP endpoint: POST /mcp (Streamable HTTP, stateless, no auth)
-Tool: get_surf_forecast (read-only)
+Tool: get_surf_forecast (read-only), view: ${WIDGET_URI}
 Forecast data: Open-Meteo (https://open-meteo.com), CC BY 4.0
 Source: https://github.com/johwolf/surf-guide-skill
 `;

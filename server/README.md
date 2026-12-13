@@ -11,6 +11,26 @@ Remote MCP server behind the Surf Guide plugin, live at
   CC BY 4.0 in every result)
 - Not part of the plugin package: users never download this folder
 
+## Forecast view (MCP Apps)
+
+The tool links to `ui://surf-guide/forecast-v1.html`, a self-contained HTML
+view (no external scripts, empty CSP) that hosts with MCP Apps support
+(claude.ai, Claude Desktop, ChatGPT) show next to the answer: a spot x day
+grid with wave height, best wind window and wind class, and details per day
+(swell components, wind, air and water, windows with tide level, high/low
+water). It shows data only, no ratings. It follows the host theme and locale.
+Claude Code and other text-only hosts ignore it and use the JSON text.
+
+Source in `widget/` (`main.ts`, `style.css`); `npm run build:widget` bundles
+it with the official `@modelcontextprotocol/ext-apps` client into
+`src/widget.generated.ts` (runs before dev, test and deploy). Bump the URI
+version when the view changes, hosts cache by URI. Local preview with fixture
+data, no host needed:
+
+```bash
+node scripts/preview-widget.mjs /tmp/surf-preview biscay-canaries-3d.json de-DE
+```
+
 ## What it does with requests
 
 - Rounds each spot to 2 decimal places (~1 km) and caches the raw Open-Meteo
