@@ -4,7 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  // Only our own console.log lines (spot count, days, cache stats), no
+  // per-request invocation logs with IPs or headers; see /privacy.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } },
   // Per-client limit on /mcp (keyed by CF-Connecting-IP). Hosts such as
   // ChatGPT and claude.ai call from their own servers, so this mainly stops
   // a single runaway client; the Open-Meteo cache is the main protection.

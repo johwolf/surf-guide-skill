@@ -1,7 +1,7 @@
 {
   "name": "surf-guide",
   "displayName": "Surf Guide",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Level-matched surf calls from live forecast data: ranks suitable spots, finds the best time window, flags hazards and suggests board and wetsuit for the conditions.",
   "author": {
     "name": "Johannes",
@@ -10,5 +10,14 @@
   "homepage": "https://github.com/johwolf/surf-guide-skill",
   "repository": "https://github.com/johwolf/surf-guide-skill",
   "license": "MIT",
-  "keywords": ["surf", "surfing", "forecast", "swell", "tides", "open-meteo"]
+  "keywords": [
+    "surf",
+    "surfing",
+    "forecast",
+    "swell",
+    "tides",
+    "open-meteo"
+  ],
+  "icon": "./assets/icon.png",
+  "privacyPolicyUrl": "https://surf-guide-mcp.surf-guide-mcp.workers.dev/privacy"
 }

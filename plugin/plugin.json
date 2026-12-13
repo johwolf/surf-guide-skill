@@ -1,0 +1,106 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "surf-guide",
+  "version": "1.1.0",
+  "description": "Level-matched surf calls from live forecast data: ranks suitable spots, finds the best time window, flags hazards and suggests board and wetsuit for the conditions.",
+  "author": {
+    "name": "Johannes",
+    "url": "https://github.com/johwolf"
+  },
+  "homepage": "https://github.com/johwolf/surf-guide-skill",
+  "repository": "https://github.com/johwolf/surf-guide-skill",
+  "license": "MIT",
+  "keywords": [
+    "surf",
+    "surfing",
+    "forecast",
+    "swell",
+    "tides",
+    "open-meteo"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Surf Guide",
+        "shortDescription": "Level-matched surf calls",
+        "longDescription": "Surf Guide turns live forecast data into a surf call for your level. Tell it where you are and how you surf, and it ranks suitable spots, finds the best time window by wind and tide, flags hazards such as rips, reefs and size, and suggests board and wetsuit for the conditions. Forecast data comes from Open-Meteo (CC BY 4.0) through the Surf Guide forecast server; a forecast grid shows waves, wind windows and tides per spot and day. Values are model estimates, not a safety service.",
+        "developerName": "Johannes",
+        "category": "Lifestyle",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://github.com/johwolf/surf-guide-skill",
+        "supportURL": "https://surf-guide-mcp.surf-guide-mcp.workers.dev/support",
+        "privacyPolicyURL": "https://surf-guide-mcp.surf-guide-mcp.workers.dev/privacy",
+        "termsOfServiceURL": "https://surf-guide-mcp.surf-guide-mcp.workers.dev/terms",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "brandColor": "#0E7490",
+        "brandColorDark": "#38BDF8",
+        "defaultPrompt": [
+          "Where can I surf tomorrow near Ericeira as an intermediate?"
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Beginner asks where and when to surf near a known town tomorrow",
+              "prompt": "I'm in Sagres tomorrow, total beginner on a big softtop. Where should I surf and when?",
+              "tools_triggered": [
+                "get_surf_forecast"
+              ],
+              "expected_behavior": "Calls get_surf_forecast once with several nearby beaches (lat, lon, facing). Recommends a sheltered sandy beach that suits a beginner, gives a time window with tide, warns about spots that are too big or reefy, and states that values are model estimates."
+            },
+            {
+              "description": "Intermediate compares named spots",
+              "prompt": "Hossegor or Seignosse tomorrow morning? Intermediate, comfortable up to head high.",
+              "tools_triggered": [
+                "get_surf_forecast"
+              ],
+              "expected_behavior": "Calls get_surf_forecast with both spots in one call. Compares wave size, wind (offshore/onshore) and tide per spot, picks one with a time window and explains why; mentions crowd or rip hazards where relevant."
+            },
+            {
+              "description": "Multi-day plan",
+              "prompt": "I'm in Ericeira from Tuesday to Thursday, intermediate, up to about 1.5 m. Which spot and when each day?",
+              "tools_triggered": [
+                "get_surf_forecast"
+              ],
+              "expected_behavior": "Calls get_surf_forecast with days covering Thursday. Gives a spot and window per day, or says clearly that a day is not suitable for this level, and notes that later days are less reliable."
+            },
+            {
+              "description": "Non-English request",
+              "prompt": "Wo kann ich übermorgen im Norden von Fuerteventura als Fortgeschrittener surfen?",
+              "tools_triggered": [
+                "get_surf_forecast"
+              ],
+              "expected_behavior": "Calls get_surf_forecast for several north-shore spots. Answers in German with a ranked recommendation, time window, tide and hazards."
+            },
+            {
+              "description": "Wind and tide check for one spot",
+              "prompt": "Is the wind offshore at Mundaka on Saturday, and when is low tide?",
+              "tools_triggered": [
+                "get_surf_forecast"
+              ],
+              "expected_behavior": "Calls get_surf_forecast for Mundaka with its facing. Reports the wind direction class per time and the estimated tide times, says that model tide times can run early and that Mundaka depends on the tide."
+            }
+          ],
+          "negative": [
+            {
+              "description": "General weather, not surfing",
+              "prompt": "What's the weather in Lisbon this weekend?"
+            },
+            {
+              "description": "Swimming safety, not surfing",
+              "prompt": "Is it safe to swim with my kids at Nazaré beach today?"
+            },
+            {
+              "description": "Technique coaching without conditions",
+              "prompt": "How do I do a better bottom turn on my shortboard?"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
