@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "surf-guide",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Level-matched surf calls from live forecast data: ranks suitable spots, finds the best time window, flags hazards and suggests board and wetsuit for the conditions.",
   "author": {
     "name": "Johannes",

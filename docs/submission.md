@@ -30,8 +30,10 @@ The MCP URL is final: OpenAI's update flow cannot change it after approval
 - [ ] Look at `plugin/assets/icon.png`. On Claude the icon is taken **once**,
       on the first save in the portal; changing it later does not change the
       listing.
-- [ ] Tag release `v2.0.0` (plugin manifests are at 2.0.0; `v1.1.0` is the
-      old skill-only release) and attach both ZIPs and the demo video.
+- [x] Tag release `v2.0.0` with both ZIPs; the demo video goes on this
+      release (the URL below points here).
+- [x] Release `v2.0.1` (security fixes in the skill) with both ZIPs; submit
+      this version.
 
 ## Claude: plugin directory
 
@@ -39,7 +41,7 @@ Portal: `claude.ai/directory/manage` → Submit new → **Plugin bundle**.
 
 | Step | What to enter | Status |
 |---|---|---|
-| Source | repo `johwolf/surf-guide-skill`, plugin path `plugin`, tag `v2.0.0` (or `main`) | ready |
+| Source | repo `johwolf/surf-guide-skill`, plugin path `plugin`, tag `v2.0.1` (or `main`) | ready |
 | Validate | runs the same checks as `claude plugin validate plugin` | passes with no warnings |
 | Listing | read from `plugin/.claude-plugin/plugin.json` (name, description, author, icon, `privacyPolicyUrl`) and `README.md` | ready |
 | Data handling | the forecast server receives spot names, coordinates, facing and day count; coordinates (rounded) go to Open-Meteo; no accounts, no personal data stored; logs 7 days | answer from README "What data goes where" |
