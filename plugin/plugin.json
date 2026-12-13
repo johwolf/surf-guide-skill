@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "surf-guide",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Level-matched surf calls from live forecast data: ranks suitable spots, finds the best time window, flags hazards and suggests board and wetsuit for the conditions.",
   "author": {
     "name": "Johannes",
@@ -99,7 +99,11 @@
               "prompt": "How do I do a better bottom turn on my shortboard?"
             }
           ]
-        }
+        },
+        "demo_recording_url": "https://github.com/johwolf/surf-guide-skill/releases/download/v2.0.0/surf-guide-demo.mp4"
+      },
+      "publication": {
+        "release_notes": "First plugin release: Surf Guide skill plus forecast server with a spot x day forecast grid."
       }
     }
   }
