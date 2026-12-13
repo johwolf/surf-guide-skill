@@ -18,7 +18,7 @@ export interface Env {
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 export const ORIGIN = "https://surf-guide-mcp.surf-guide-mcp.workers.dev";
 // Bump the version in the URI whenever the widget changes: hosts cache by URI.
 export const WIDGET_URI = "ui://surf-guide/forecast-v1.html";
@@ -29,12 +29,13 @@ const CACHE_ORIGIN = "https://cache.surf-guide.internal/v1";
 const CACHE_TTL_S = 3600;
 
 const INSTRUCTIONS =
-  "Surf forecast data from Open-Meteo for surf spots: wave height and its " +
-  "components, wind with offshore/onshore class (needs the beach facing), " +
-  "contiguous best wind windows, estimated high/low water. Pass up to 6 spots " +
-  "in one call. This server returns data only; judging spots for the surfer's " +
-  "level, hazards and the final recommendation are the model's job. Model " +
-  "tide times run 15-45 min early; heights are open-water, not face height.";
+  "Surf forecast data (Open-Meteo) for up to 6 spots per call: waves and " +
+  "swell, wind with offshore/onshore class (pass the beach facing), best " +
+  "wind windows, high/low water. No ratings. Before recommending a spot, " +
+  "know the surfer's level; if the conversation does not say, ask (e.g. " +
+  "whitewater beginner, green waves, intermediate, advanced). Judge size, " +
+  "break type and hazards against it and never recommend a spot above it. " +
+  "Tide times run 15-45 min early; heights are open-water, not face height.";
 
 const TOOL_DESCRIPTION =
   "Surf forecast for up to 6 spots in one call (Open-Meteo, CC BY 4.0). " +
@@ -46,7 +47,9 @@ const TOOL_DESCRIPTION =
   "local to the spot. `facing` is the direction the beach looks out to sea in " +
   "degrees (0=N, 90=E, 180=S, 270=W); without it wind can only be rated as " +
   "light or not. Values are open-water model estimates, not face height on " +
-  "the peak; tide times tend to run early. Read-only, no side effects.";
+  "the peak; tide times tend to run early. No ratings: match spots to the " +
+  "surfer's level yourself and ask for it first if unknown. Read-only, no " +
+  "side effects.";
 
 const inputSchema = z.object({
   spots: z.array(z.object({

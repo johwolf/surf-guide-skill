@@ -1,6 +1,6 @@
 {
   "name": "surf-guide-mcp",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Remote MCP server for the Surf Guide plugin: Open-Meteo surf forecast data.",
   "license": "MIT",
