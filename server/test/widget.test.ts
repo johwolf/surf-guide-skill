@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { report, type Spot } from "../src/analysis";
-import { buildServer, WIDGET_URI } from "../src/index";
+import { buildServer } from "../src/index";
+import { WIDGET_URI } from "../src/config";
 import { render, setData } from "../widget/main";
 
 const fixture = (f: string) => {

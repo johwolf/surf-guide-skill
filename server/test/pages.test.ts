@@ -1,6 +1,7 @@
 // Public pages, the OpenAI domain challenge and the widget domain.
 import { describe, expect, it } from "vitest";
-import worker, { buildServer, ORIGIN, WIDGET_URI } from "../src/index";
+import worker, { buildServer } from "../src/index";
+import { ORIGIN, WIDGET_URI } from "../src/config";
 
 const get = (path: string, env = {}) => worker.fetch(new Request(`${ORIGIN}${path}`), env);
 

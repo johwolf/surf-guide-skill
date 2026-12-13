@@ -7,10 +7,8 @@
   // Only our own console.log lines (spot count, days, cache stats), no
   // per-request invocation logs with IPs or headers; see /privacy.
   "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } },
-  // Per-client limit on /mcp (keyed by CF-Connecting-IP). Hosts such as
-  // ChatGPT and claude.ai call from their own servers, so this mainly stops
-  // a single runaway client; the Open-Meteo cache is the main protection.
-  "ratelimits": [
-    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
-  ]
+  // One global counter for Open-Meteo requests (see src/budget.ts). SQLite
+  // Durable Objects are available on the Workers Free plan.
+  "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "UpstreamBudget" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UpstreamBudget"] }]
 }
