@@ -30,8 +30,8 @@ The MCP URL is final: OpenAI's update flow cannot change it after approval
 - [ ] Look at `plugin/assets/icon.png`. On Claude the icon is taken **once**,
       on the first save in the portal; changing it later does not change the
       listing.
-- [ ] Tag a release (for example `v1.1.0`) so both portals can point to a
-      fixed version.
+- [ ] Tag release `v2.0.0` (plugin manifests are at 2.0.0; `v1.1.0` is the
+      old skill-only release) and attach both ZIPs and the demo video.
 
 ## Claude: plugin directory
 
@@ -39,7 +39,7 @@ Portal: `claude.ai/directory/manage` → Submit new → **Plugin bundle**.
 
 | Step | What to enter | Status |
 |---|---|---|
-| Source | repo `johwolf/surf-guide-skill`, plugin path `plugin`, tag `v1.1.0` (or `main`) | ready |
+| Source | repo `johwolf/surf-guide-skill`, plugin path `plugin`, tag `v2.0.0` (or `main`) | ready |
 | Validate | runs the same checks as `claude plugin validate plugin` | passes with no warnings |
 | Listing | read from `plugin/.claude-plugin/plugin.json` (name, description, author, icon, `privacyPolicyUrl`) and `README.md` | ready |
 | Data handling | the forecast server receives spot names, coordinates, facing and day count; coordinates (rounded) go to Open-Meteo; no accounts, no personal data stored; logs 7 days | answer from README "What data goes where" |
@@ -94,7 +94,7 @@ in the same ZIP are ignored by OpenAI.
 | `interface`: displayName, shortDescription (≤30), longDescription, developerName, category, capabilities, website/support/privacy/terms URLs, composerIcon, logo, brand colours, defaultPrompt | `extensions.com.openai.interface` | ready; **check that "Lifestyle" exists in the dashboard's category list**, else pick the closest |
 | MCP server, `auth.type: "none"` | `plugin/mcp.json` | ready (see note) |
 | 5 positive + 3 negative test cases | `extensions.com.openai.review.test_cases` | ready |
-| Demo recording | `extensions.com.openai.review.demo_recording_url` | **owner**: record a short walkthrough (prompt → tool call → grid → answer), upload where reviewers can open it, add the URL to `plugin.json`, rebuild the ZIP |
+| Demo recording | `extensions.com.openai.review.demo_recording_url` = `https://github.com/johwolf/surf-guide-skill/releases/download/v2.0.0/surf-guide-demo.mp4` | **owner**: record (script below); the file is attached to the v2.0.0 release under exactly that name |
 | Countries | `extensions.com.openai.publication.countries` | left out: no restriction intended; set in the dashboard if asked |
 | Tool annotations | server | `readOnlyHint`, `destructiveHint`, `openWorldHint` set explicitly |
 | Widget CSP and domain | server | empty CSP (no external requests), `openai/widgetDomain` = server origin |
@@ -107,6 +107,37 @@ platform reading the file; `plugin.json` validates against the schema.
 
 Not in the package on purpose: no `.app.json`, no hooks, no API keys or
 headers (OpenAI rejects them for public no-auth servers).
+
+## Demo video (OpenAI) and screenshots (Claude)
+
+Record in a fresh chat with the plugin or connector enabled. macOS: Cmd+Shift+5
+→ "Record selected portion", select the browser window, stop in the menu bar.
+Keep it under 2 minutes, no personal data or other chats visible.
+
+Demo script (ChatGPT, English UI if possible):
+
+1. New chat. Type: "Where can I surf tomorrow near Ericeira?"
+2. Show the assistant asking for your level. Answer: "Intermediate, fine up
+   to about 1.5 m, 7'0 funboard."
+3. Show the tool call `get_surf_forecast` and the forecast grid.
+4. Click two cells in the grid (another spot, another day) so the details
+   change.
+5. Scroll through the answer: ranking, time window, tide, hazards.
+6. Optional negative check: "What's the weather in Lisbon this weekend?" and
+   show that the tool is not called.
+
+Claude connector screenshots: 3–5 PNG, at least 1000 px wide, only the
+assistant's response with the grid (no prompt in the image), in claude.ai.
+macOS: Cmd+Shift+4, drag around the response. Suggested prompts, one
+screenshot each (note the prompt for the form):
+
+1. "Hossegor or El Cotillo tomorrow? I'm an intermediate." (two spots, grid
+   with different time zones)
+2. "Plan Tuesday to Thursday in Ericeira for an intermediate up to 1.5 m."
+   (multi-day grid)
+3. Same chat as 2, after clicking a later day: details with windows and tides.
+4. "I'm a total beginner in Sagres tomorrow, where and when?" (beginner call)
+5. Optional, dark mode version of 1.
 
 ## After approval
 
