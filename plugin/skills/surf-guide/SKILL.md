@@ -101,7 +101,9 @@ of these that is available:
    tools, max 2–3 fetches.
 
 The tool and the script return the same data. If the tool returns an error,
-try the next option and say what was missing.
+try the next option and say what was missing. Some apps also show the tool's
+data as a forecast grid; it holds no ratings, so your answer still makes the
+call in text as in Step 5.
 
 Model tide times run early (15–45 min depending on coast); confirm by web
 search when the call hinges on the tide, and always on the fallback path.

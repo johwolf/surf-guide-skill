@@ -42,4 +42,4 @@ jobs:
       - name: Parity with forecast.py and cache tests
         run: npm test
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck

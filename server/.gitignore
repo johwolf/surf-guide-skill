@@ -1,2 +1,3 @@
 node_modules/
 .wrangler/
+src/widget.generated.ts
