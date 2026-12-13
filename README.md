@@ -1,14 +1,21 @@
 # 🏄 Surf Guide — plugin for Claude, ChatGPT & Codex
 
-A plugin with one agent skill for [Claude](https://claude.ai) (chat, Cowork, Claude Code), ChatGPT, and Codex. Give it a location and your ability level, and it pulls live forecast data to tell you which spots are worth paddling out at — and when.
+A plugin for [Claude](https://claude.ai) (chat, Cowork, Claude Code), ChatGPT, and Codex. Give it a location and your ability level, and it pulls live forecast data to tell you which spots are worth paddling out at — and when.
+
+It has two parts: a **skill** (how to judge spots for your level, warnings, tone) and a small **forecast server** that delivers the data and, in apps that support it, shows a grid of spots and days.
+
+<p align="center">
+  <img src="docs/images/surf-guide-overview.jpg" alt="Surf Guide overview: find spots, live waves and wind, planning by swell, tide and wind, data from Open-Meteo; example answer for an intermediate surfer in Bali" width="560">
+</p>
 
 ## What it does
 
 1. **Asks for your surf level** in one short message. If your host has memory and you allow it, it can keep the level so you don't repeat it; saving is optional
 2. **Finds spots** near your location, filters out anything above your level or unsuitable for the conditions
-3. **Pulls live data** — swell (all components), wind, estimated tides, water temperature — via [Open-Meteo](https://open-meteo.com/) (free, no API key)
-4. **Rates and ranks** what's left, with a time window and honest uncertainty
-5. **Can reuse verified spot details** through the host's memory, if available and allowed, so repeat checks are faster
+3. **Pulls live data** — swell (all components), wind with offshore/onshore class, best wind windows, estimated tides, water temperature — from [Open-Meteo](https://open-meteo.com/) through the plugin's forecast server (falls back to a bundled script or web sources)
+4. **Shows a forecast grid** of spots and days in apps with interactive views (claude.ai, Claude Desktop, ChatGPT); click a cell for swell, wind, windows and tides
+5. **Rates and ranks** what's left, with a time window and honest uncertainty
+6. **Can reuse verified spot details** through the host's memory, if available and allowed, so repeat checks are faster
 
 Built for surfers of all levels. Beginners get plain-language explanations and conservative safety filters. Experienced surfers get the full picture without hand-holding.
 
@@ -30,6 +37,8 @@ Built for surfers of all levels. Beginners get plain-language explanations and c
 2. Either **Add → Add marketplace** and enter `johwolf/surf-guide-skill`, then
    install **Surf Guide**; or download `surf-guide.zip` from
    [Releases](../../releases) and use **Add → Upload plugin**.
+3. The forecast server comes with the plugin as a connector
+   (**surf-guide-forecast**); keep it enabled for live data and the grid.
 
 ### Claude Code
 
@@ -48,13 +57,17 @@ To try a local checkout: `claude --plugin-dir ./plugin`.
 
 ### ChatGPT
 
-1. Download `surf-guide-skill.zip` (the skill folder only) from
-   [Releases](../../releases).
-2. Open **Skills** in the ChatGPT desktop app and import the file.
+The full plugin (skill plus forecast server and grid) is prepared for the
+ChatGPT plugin directory. Until it is listed:
 
-The full plugin (skill plus forecast server and grid view) is prepared for
-the ChatGPT plugin directory; until it is listed, developers can add the
-server in developer mode: `https://surf-guide-mcp.surf-guide-mcp.workers.dev/mcp`, no auth.
+1. Download `surf-guide-skill.zip` (the skill folder only) from
+   [Releases](../../releases) and import it under **Skills** in the ChatGPT
+   desktop app.
+2. Optional, for live data and the grid: in developer mode, add the forecast
+   server `https://surf-guide-mcp.surf-guide-mcp.workers.dev/mcp` (no auth).
+
+Use both: the server alone delivers data and asks for your level, but the
+level matching, warnings and answer format live in the skill.
 
 ### Codex
 
@@ -88,7 +101,7 @@ plugin/                           # the plugin, exactly what gets installed
     └── scripts/forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
 server/                           # remote MCP server, Cloudflare Workers (not shipped)
 tests/                            # unit and parity tests, shared fixtures (not shipped)
-docs/                             # tide check, evals, platform and submission notes (not shipped)
+docs/                             # tide check, evals, platform and submission notes, images (not shipped)
 ```
 
 ## Development
