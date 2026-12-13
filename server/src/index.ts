@@ -10,6 +10,7 @@ import * as z from "zod";
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { WIDGET_HTML } from "./widget.generated";
 import { PRIVACY, SUPPORT, TERMS } from "./pages";
+import { ORIGIN, WIDGET_URI } from "./config";
 import { MARINE_VARS, MAX_DAYS, WEATHER_VARS, report, type ApiResponse, type Spot } from "./analysis";
 
 export interface Env {
@@ -19,9 +20,6 @@ export interface Env {
 }
 
 const VERSION = "1.2.1";
-export const ORIGIN = "https://surf-guide-mcp.surf-guide-mcp.workers.dev";
-// Bump the version in the URI whenever the widget changes: hosts cache by URI.
-export const WIDGET_URI = "ui://surf-guide/forecast-v1.html";
 const MAX_SPOTS = 6;
 const MARINE = "https://marine-api.open-meteo.com/v1/marine";
 const WEATHER = "https://api.open-meteo.com/v1/forecast";

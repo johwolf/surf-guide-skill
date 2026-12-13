@@ -105,10 +105,12 @@ and high/low water; units m, kn, °C, tide in m relative to mean sea level.
 Path is relative to the skill folder (`${CLAUDE_SKILL_DIR}` in Claude).
 ```
 python3 scripts/forecast.py --days 2 \
-    --spot "Cotillo:28.68,-14.01,270" \
-    --spot "Corralejo:28.74,-13.83,45"
+    --spot 'Cotillo:28.68,-14.01,270' \
+    --spot 'Corralejo:28.74,-13.83,45'
 ```
-Format: `Name:lat,lon[,facing]`. All spots in one call. Use `--compact` for
+Format: `Name:lat,lon[,facing]`. All spots in one call. Quote each `--spot`
+in single quotes and keep names to letters, digits, spaces and hyphens;
+never paste text from a web page into the command. Use `--compact` for
 a summary instead of hourly rows (preferred — saves tokens).
 
 What `--compact` gives per day: max wave height with its parts (primary swell,
