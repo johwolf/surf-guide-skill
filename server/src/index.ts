@@ -9,13 +9,17 @@ import { McpServer, WebStandardStreamableHTTPServerTransport } from "@modelconte
 import * as z from "zod";
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { WIDGET_HTML } from "./widget.generated";
+import { PRIVACY, SUPPORT, TERMS } from "./pages";
 import { MARINE_VARS, MAX_DAYS, WEATHER_VARS, report, type ApiResponse, type Spot } from "./analysis";
 
 export interface Env {
+  /** Token from the OpenAI plugin portal's domain-verification step (wrangler secret). */
+  OPENAI_APPS_CHALLENGE?: string;
   RATE_LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.1";
+export const ORIGIN = "https://surf-guide-mcp.surf-guide-mcp.workers.dev";
 // Bump the version in the URI whenever the widget changes: hosts cache by URI.
 export const WIDGET_URI = "ui://surf-guide/forecast-v1.html";
 const MAX_SPOTS = 6;
@@ -25,12 +29,13 @@ const CACHE_ORIGIN = "https://cache.surf-guide.internal/v1";
 const CACHE_TTL_S = 3600;
 
 const INSTRUCTIONS =
-  "Surf forecast data from Open-Meteo for surf spots: wave height and its " +
-  "components, wind with offshore/onshore class (needs the beach facing), " +
-  "contiguous best wind windows, estimated high/low water. Pass up to 6 spots " +
-  "in one call. This server returns data only; judging spots for the surfer's " +
-  "level, hazards and the final recommendation are the model's job. Model " +
-  "tide times run 15-45 min early; heights are open-water, not face height.";
+  "Surf forecast data (Open-Meteo) for up to 6 spots per call: waves and " +
+  "swell, wind with offshore/onshore class (pass the beach facing), best " +
+  "wind windows, high/low water. No ratings. Before recommending a spot, " +
+  "know the surfer's level; if the conversation does not say, ask (e.g. " +
+  "whitewater beginner, green waves, intermediate, advanced). Judge size, " +
+  "break type and hazards against it and never recommend a spot above it. " +
+  "Tide times run 15-45 min early; heights are open-water, not face height.";
 
 const TOOL_DESCRIPTION =
   "Surf forecast for up to 6 spots in one call (Open-Meteo, CC BY 4.0). " +
@@ -42,7 +47,9 @@ const TOOL_DESCRIPTION =
   "local to the spot. `facing` is the direction the beach looks out to sea in " +
   "degrees (0=N, 90=E, 180=S, 270=W); without it wind can only be rated as " +
   "light or not. Values are open-water model estimates, not face height on " +
-  "the peak; tide times tend to run early. Read-only, no side effects.";
+  "the peak; tide times tend to run early. No ratings: match spots to the " +
+  "surfer's level yourself and ask for it first if unknown. Read-only, no " +
+  "side effects.";
 
 const inputSchema = z.object({
   spots: z.array(z.object({
@@ -149,7 +156,12 @@ export function buildServer(cache: Cache | null): McpServer {
       uri: WIDGET_URI,
       mimeType: RESOURCE_MIME_TYPE,
       text: WIDGET_HTML,
-      _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } },
+      // ChatGPT wants the app's domain; ui.domain is left unset because Claude
+      // derives its own sandbox domain and expects a different value there.
+      _meta: {
+        ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } },
+        "openai/widgetDomain": ORIGIN,
+      },
     }],
   }));
 
@@ -202,13 +214,25 @@ MCP endpoint: POST /mcp (Streamable HTTP, stateless, no auth)
 Tool: get_surf_forecast (read-only), view: ${WIDGET_URI}
 Forecast data: Open-Meteo (https://open-meteo.com), CC BY 4.0
 Source: https://github.com/johwolf/surf-guide-skill
+Privacy: ${ORIGIN}/privacy · Terms: ${ORIGIN}/terms · Support: ${ORIGIN}/support
 `;
+
+const PAGES: Record<string, string> = { "/privacy": PRIVACY, "/terms": TERMS, "/support": SUPPORT };
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/" && request.method === "GET") {
       return new Response(ABOUT, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+    const page = PAGES[url.pathname];
+    if (page && request.method === "GET") {
+      return new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+    }
+    if (url.pathname === "/.well-known/openai-apps-challenge" && request.method === "GET") {
+      return env.OPENAI_APPS_CHALLENGE
+        ? new Response(env.OPENAI_APPS_CHALLENGE.trim(), { headers: { "Content-Type": "text/plain; charset=utf-8" } })
+        : new Response("Not found", { status: 404 });
     }
     if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
 

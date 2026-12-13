@@ -32,6 +32,13 @@ describe("server wiring", () => {
     expect(tool._meta.ui.resourceUri).toBe(WIDGET_URI);
     expect(tool._meta["openai/outputTemplate"]).toBe(WIDGET_URI);
     expect(tool.annotations.readOnlyHint).toBe(true);
+    // without the skill (connector only) the model must still ask for the level
+    expect(tool.description).toMatch(/ask for it first if unknown/);
+  });
+  it("tells the model to ask for the surfer's level", async () => {
+    const r = await rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+    expect(r.instructions.length).toBeLessThanOrEqual(512); // ChatGPT reads the first 512 chars
+    expect(r.instructions).toMatch(/know the surfer's level; if the conversation does not say, ask/);
   });
   it("serves the view as a self-contained MCP App", async () => {
     const { contents } = await rpc("resources/read", { uri: WIDGET_URI });

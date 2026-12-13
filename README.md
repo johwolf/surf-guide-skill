@@ -52,7 +52,9 @@ To try a local checkout: `claude --plugin-dir ./plugin`.
    [Releases](../../releases).
 2. Open **Skills** in the ChatGPT desktop app and import the file.
 
-A full ChatGPT plugin listing will follow once the forecast server is live.
+The full plugin (skill plus forecast server and grid view) is prepared for
+the ChatGPT plugin directory; until it is listed, developers can add the
+server in developer mode: `https://surf-guide-mcp.surf-guide-mcp.workers.dev/mcp`, no auth.
 
 ### Codex
 
@@ -70,7 +72,11 @@ automatically when the request matches the skill description.
 ```
 .claude-plugin/marketplace.json   # lets Claude add this repo as a marketplace
 plugin/                           # the plugin, exactly what gets installed
-├── .claude-plugin/plugin.json
+├── .claude-plugin/plugin.json    # Claude manifest
+├── .mcp.json                     # Claude: forecast server connector
+├── plugin.json                   # OpenAI (Agent Plugins) manifest, listing and review data
+├── mcp.json                      # OpenAI: forecast server, no auth
+├── assets/icon.png               # listing icon (tools/make_icon.py)
 ├── LICENSE
 ├── evals/                    # eval cases (not in the release ZIP)
 └── skills/surf-guide/
@@ -82,7 +88,7 @@ plugin/                           # the plugin, exactly what gets installed
     └── scripts/forecast.py       # Open-Meteo fetcher (swell, wind, weather, tides)
 server/                           # remote MCP server, Cloudflare Workers (not shipped)
 tests/                            # unit and parity tests, shared fixtures (not shipped)
-docs/                             # notes such as the tide check (not shipped)
+docs/                             # tide check, evals, platform and submission notes (not shipped)
 ```
 
 ## Development
@@ -132,7 +138,8 @@ portable across supported hosts. Without memory, it simply researches fresh.
   (rounded to about 1 km) to Open-Meteo and caches the raw forecast for an
   hour. It logs only the number of spots and cache hits, never coordinates or
   names. Cloudflare sees the IP address of the calling host. Source in
-  [server/](server/).
+  [server/](server/). Details: [privacy policy](https://surf-guide-mcp.surf-guide-mcp.workers.dev/privacy),
+  [terms](https://surf-guide-mcp.surf-guide-mcp.workers.dev/terms), [support](https://surf-guide-mcp.surf-guide-mcp.workers.dev/support).
 - **Web search and forecast pages**: the skill asks the host to search for spot
   guides, webcams and tide tables (spot or region names) through the host's own
   web tools. What those tools send is governed by the host.

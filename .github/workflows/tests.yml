@@ -23,7 +23,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Manifests are valid JSON
         run: |
-          python -m json.tool plugin/.claude-plugin/plugin.json > /dev/null
+          python -m json.tool plugin/.claude-plugin/plugin.json > /dev/null && python -m json.tool plugin/plugin.json > /dev/null && python -m json.tool plugin/mcp.json > /dev/null && python -m json.tool plugin/.mcp.json > /dev/null
           python -m json.tool .claude-plugin/marketplace.json > /dev/null
 
   server:
